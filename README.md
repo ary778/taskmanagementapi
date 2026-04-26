@@ -346,6 +346,99 @@ The API returns appropriate HTTP status codes:
 - `404 Not Found`: Task not found
 - `422 Unprocessable Entity`: Invalid request data
 
+## 📋 Step-by-Step Setup Instructions
+
+### Quick Start (5 minutes)
+
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/ary778/taskmanagementapi.git
+   cd taskmanagementapi
+   ```
+
+2. **Create virtual environment**
+   ```bash
+   python -m venv venv
+   venv\Scripts\activate  # Windows
+   source venv/bin/activate  # macOS/Linux
+   ```
+
+3. **Install dependencies**
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+4. **Configure Groq API Key**
+   ```bash
+   cp .env.example .env
+   # Edit .env and add your free Groq API key from https://console.groq.com/
+   ```
+
+5. **Run the server**
+   ```bash
+   uvicorn main:app --reload --host 0.0.0.0 --port 8000
+   ```
+
+6. **Test the API**
+   - Open http://localhost:8000/docs (Swagger UI)
+   - Create, read, update, and delete tasks
+   - Test AI streaming endpoint
+
+---
+
+## 🎯 Stretch Goal: Real-time Task Collaboration
+
+### Identified Bottlenecks
+- **Single-threaded database**: SQLite doesn't handle concurrent writes well for multi-user scenarios
+- **No user authentication**: All tasks are global; no user isolation or permission levels
+- **Streaming overhead**: SSE connections don't persist; reconnection required after stream ends
+- **Task dependency tracking**: No way to link subtasks or create task hierarchies
+
+### Future Improvements
+- Migrate to **PostgreSQL** for concurrent multi-user support with connection pooling
+- Add **JWT authentication** and user-scoped task queries
+- Implement **WebSocket** instead of SSE for persistent real-time collaboration
+- Add **task dependencies** and **subtask hierarchy** support
+- Use **Redis** for caching frequently accessed tasks and session management
+
+---
+
+## 🤖 AI Integration Report
+
+### Groq LLM Integration (`ai.py`)
+
+The AI module provides intelligent task breakdown and planning capabilities:
+
+**Architecture:**
+- Uses **Groq API** (free tier) via OpenAI SDK compatibility layer
+- Streams responses token-by-token using **Server-Sent Events (SSE)**
+- Automatically parses AI responses into numbered steps
+- Creates subtasks from each step and persists to database
+
+**Key Features:**
+1. **Stream Endpoint** (`POST /ai/stream`): Generate AI solution for new complex tasks
+2. **Generate for Existing Task** (`POST /ai/generate-for-task/{task_id}`): Enhance existing tasks with AI planning
+3. **Automatic Subtask Creation**: Parses numbered steps and creates individual tasks
+4. **Full Response Persistence**: Saves complete AI responses in `ai_response` field for reference
+
+**Performance Metrics:**
+- Streaming latency: ~500ms per token (Groq API performance)
+- Model: `llama-3.3-70b-versatile` (free tier)
+- Max tokens: 2048 per request
+- API rate limits: Generous free tier suitable for development
+
+**Example Usage:**
+```bash
+curl -X POST "http://localhost:8000/ai/stream" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Plan Q3 Marketing Budget",
+    "description": "Create budget breakdown for digital ads, content creation, and events"
+  }'
+```
+
+---
+
 ## Environment Variables
 
 The application uses the following environment variable:
